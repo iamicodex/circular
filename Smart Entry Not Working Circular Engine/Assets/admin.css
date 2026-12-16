@@ -1,0 +1,45 @@
+.cqe-wrap .cqe-tabs {
+  margin: 12px 0 16px;
+}
+
+.cqe-wrap .cqe-card {
+  background: #fff;
+  border: 1px solid #dcdcde;
+  border-radius: 10px;
+  padding: 16px;
+  margin: 16px 0;
+}
+
+.cqe-wrap .cqe-table-wrap {
+  overflow: auto;
+}
+
+.cqe-wrap .cqe-metrics {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 12px;
+  margin: 16px 0;
+}
+
+.cqe-wrap .cqe-metric {
+  background: #fff;
+  border: 1px solid #dcdcde;
+  border-radius: 10px;
+  padding: 12px;
+}
+
+.cqe-wrap .cqe-metric__value {
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.cqe-wrap .cqe-metric__label {
+  margin-top: 4px;
+  color: #50575e;
+}
+
+.cqe-wrap .widefat th,
+.cqe-wrap .widefat td {
+  vertical-align: middle;
+}
