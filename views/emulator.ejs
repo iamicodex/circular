@@ -1,0 +1,135 @@
+<%- include('partials/header', { title: 'Emulator', heading: 'Emulator', currentSlug: 'cqe-emulator', tabs: tabs }) %>
+
+<% if (notice) { %>
+  <div class="updated"><p><%= notice %></p></div>
+<% } %>
+
+<div class="cqe-card">
+  <form method="post" action="/admin.php?page=cqe-emulator">
+    <p>
+      <label>Plan (WooCommerce Product)</label>
+      <select name="product_id" required>
+        <% products.forEach(function(p) { %>
+          <option value="<%= p.ID %>"<%= inputs.product_id === p.ID ? ' selected' : '' %>><%= p.post_title %> (#<%= p.ID %>)</option>
+        <% }); %>
+      </select>
+    </p>
+    <p><label>Initial user count</label><input name="initial_user_count" type="number" min="0" value="<%= inputs.initial_user_count %>"></p>
+    <p><label>Minimum monthly new users</label><input name="min_monthly_new_users" type="number" min="0" value="<%= inputs.min_monthly_new_users %>"></p>
+    <p><label>Variable monthly new users (comma-separated)</label><input name="variable_monthly_new_users" type="text" value="<%= inputs.variable_monthly_new_users %>"></p>
+    <p><label>Renewal rate (0–1)</label><input name="renewal_rate" type="number" step="0.01" min="0" max="1" value="<%= inputs.renewal_rate %>"></p>
+    <p><label>Months to simulate</label><input name="months" type="number" min="1" value="<%= inputs.months %>"></p>
+    <p><label>Or total cycles to simulate (0 = no limit)</label><input name="cycles_limit" type="number" min="0" value="<%= inputs.cycles_limit %>"></p>
+    <hr>
+    <p><label>Cycle size</label><input name="cycle_size" type="number" min="1" value="<%= inputs.cycle_size %>"></p>
+    <p><label>Re-entry positions per cycle</label><input name="reentry_positions" type="number" min="0" value="<%= inputs.reentry_positions %>"></p>
+    <p><label>Payout per cycle</label><input name="payout_amount" type="number" step="0.01" min="0" value="<%= inputs.payout_amount %>"></p>
+    <p><label>Entry amount (per purchase)</label><input name="entry_amount" type="number" step="0.01" min="0" value="<%= inputs.entry_amount %>"></p>
+    <p><label>Positions per purchase</label><input name="positions_per_purchase" type="number" min="1" value="<%= inputs.positions_per_purchase %>"></p>
+    <p><label>Include per-user details in results/export</label><input name="include_user_details" type="checkbox" value="1"<%= includeUserDetails ? ' checked' : '' %>></p>
+    <p>
+      <button class="button button-primary" name="cqe_emulate" value="1">Run Emulator</button>
+      <button class="button" name="cqe_emulator_save" value="1">Save This Run</button>
+    </p>
+  </form>
+</div>
+
+<% if (results) { %>
+  <div class="cqe-card">
+    <h2 class="title">Summary</h2>
+    <p>
+      <a class="button" href="/admin.php?page=cqe-emulator&cqe_emulator_download=json">Download JSON</a>
+      <a class="button" href="/admin.php?page=cqe-emulator&cqe_emulator_download=csv-users">Download Users CSV</a>
+    </p>
+    <div class="cqe-table-wrap">
+      <table class="widefat striped">
+        <tbody>
+          <% summaryRows.forEach(function(r) { %>
+            <tr><th style="width:260px;"><%= r[0] %></th><td><%= r[1] %></td></tr>
+          <% }); %>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="cqe-card">
+    <h2 class="title">Charts</h2>
+    <div class="cqe-metrics">
+      <div><%- charts.cycles %></div>
+      <div><%- charts.queue %></div>
+      <div><%- charts.eligible %></div>
+    </div>
+  </div>
+
+  <div class="cqe-card">
+    <h2 class="title">Top Earners</h2>
+    <%- charts.top10 %>
+  </div>
+
+  <div class="cqe-card">
+    <h2 class="title">Monthly Breakdown</h2>
+    <div class="cqe-table-wrap">
+      <table class="widefat striped">
+        <thead>
+          <tr><th>Month</th><th>New users</th><th>Renewals ok</th><th>Renewals fail</th><th>External entries</th><th>Cycles</th><th>Queue length</th><th>Eligible renewers</th></tr>
+        </thead>
+        <tbody>
+          <% results.months.forEach(function(ms) { %>
+            <tr>
+              <td><%= ms.month %></td>
+              <td><%= ms.new_users %></td>
+              <td><%= ms.successful_renewals %></td>
+              <td><%= ms.failed_renewals %></td>
+              <td><%= ms.external_entries_added %></td>
+              <td><%= ms.cycles_completed %></td>
+              <td><%= ms.queue_length %></td>
+              <td><%= ms.eligible_renewers %></td>
+            </tr>
+          <% }); %>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="cqe-card">
+    <h2 class="title">Users Who Never Earned</h2>
+    <p><%= results.never_earned.slice(0, 200).join(', ') %></p>
+  </div>
+<% } %>
+
+<div class="cqe-card">
+  <h2 class="title">Saved Emulator Runs</h2>
+  <% if (savedRuns.length === 0) { %>
+    <p>No saved runs.</p>
+  <% } else { %>
+    <div class="cqe-table-wrap">
+      <table class="widefat striped">
+        <thead><tr><th>Date</th><th>Plan</th><th>Users</th><th>Cycles</th><th>Total payout</th><th>Health</th><th>Export</th><th>Actions</th></tr></thead>
+        <tbody>
+          <% savedRuns.forEach(function(s) { %>
+            <tr>
+              <td><%= s.created_at %></td>
+              <td><%= s.planTitle %></td>
+              <td><%= s.users_total %></td>
+              <td><%= s.total_cycles_completed %></td>
+              <td><%= s.total_payout %></td>
+              <td><%= s.health_score %></td>
+              <td>
+                <a class="button" href="/admin.php?page=cqe-emulator&cqe_emulator_download=json&run_id=<%= encodeURIComponent(s.id) %>">JSON</a>
+                <a class="button" href="/admin.php?page=cqe-emulator&cqe_emulator_download=csv-users&run_id=<%= encodeURIComponent(s.id) %>">CSV</a>
+              </td>
+              <td>
+                <form method="post" action="/admin.php?page=cqe-emulator" style="display:inline;">
+                  <input type="hidden" name="emulator_id" value="<%= s.id %>">
+                  <button class="button" name="cqe_emulator_delete" value="1" onclick="return confirm('Delete this run?')">Delete</button>
+                </form>
+              </td>
+            </tr>
+          <% }); %>
+        </tbody>
+      </table>
+    </div>
+  <% } %>
+</div>
+
+<%- include('partials/footer') %>

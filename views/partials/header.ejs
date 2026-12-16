@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title><%= title %> — Circular Queue Engine</title>
+  <meta name="description" content="Circular queue system integrated with WooCommerce and MyCred via hooks, migrated to Express + EJS.">
+  <meta property="og:title" content="Circular Queue Engine">
+  <meta property="og:description" content="Circular queue system integrated with WooCommerce and MyCred via hooks, migrated to Express + EJS.">
+  <link rel="stylesheet" href="/wp-admin-base.css">
+  <link rel="stylesheet" href="/admin.css">
+</head>
+<body>
+<div class="wrap cqe-wrap">
+  <h1><%= heading %></h1>
+  <h2 class="nav-tab-wrapper cqe-tabs">
+    <% tabs.forEach(function(tab) { %>
+      <a class="nav-tab<%= currentSlug === tab.slug ? ' nav-tab-active' : '' %>" href="/admin.php?page=<%= encodeURIComponent(tab.slug) %>"><%= tab.label %></a>
+    <% }); %>
+  </h2>

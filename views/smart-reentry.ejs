@@ -1,0 +1,124 @@
+<%- include('partials/header', { title: 'Smart Re-entry', heading: 'Smart Re-entry', currentSlug: 'cqe-smart-reentry', tabs: tabs }) %>
+
+<h2 class="nav-tab-wrapper" style="margin-bottom:20px;">
+  <a class="nav-tab<%= tab === 'settings' ? ' nav-tab-active' : '' %>" href="/admin.php?page=cqe-smart-reentry&tab=settings">Settings</a>
+  <a class="nav-tab<%= tab === 'queue' ? ' nav-tab-active' : '' %>" href="/admin.php?page=cqe-smart-reentry&tab=queue">Re-entry Queue Monitor</a>
+</h2>
+
+<% if (tab === 'queue') { %>
+  <% if (processed) { %>
+    <div class="updated"><p>Batch release processed successfully.</p></div>
+  <% } %>
+
+  <div class="cqe-card">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 20px;">
+      <h2 class="title" style="margin:0;">Pending Re-entry Monitor Summary</h2>
+      <form method="post" action="/admin.php?page=cqe-smart-reentry&tab=queue">
+        <button class="button button-primary" name="cqe_process_pending" value="1">Process Next Batch Now</button>
+      </form>
+    </div>
+
+    <div class="cqe-metrics" style="margin-bottom: 30px;">
+      <div class="cqe-metric"><div class="cqe-metric__value"><%= totalPendingUsers %></div><div class="cqe-metric__label">Users in Monitor</div></div>
+      <div class="cqe-metric"><div class="cqe-metric__value"><%= totalPendingSlots %></div><div class="cqe-metric__label">Total Pending Slots</div></div>
+    </div>
+
+    <h3 class="title">Active Monitor Queue</h3>
+    <% if (summary.length === 0) { %>
+      <p>The monitor queue is currently empty. All slots have been released or no re-entries are pending.</p>
+    <% } else { %>
+      <div class="cqe-table-wrap" style="margin-bottom: 30px;">
+        <table class="widefat striped">
+          <thead><tr><th>User</th><th>Plan</th><th>Slots Remaining</th><th>Next Slot Index</th><th>Last Activity</th></tr></thead>
+          <tbody>
+            <% summary.forEach(function(row) { %>
+              <tr>
+                <td><strong><%= row.userName %></strong></td>
+                <td><%= row.planTitle %></td>
+                <td><%= row.pending_count %></td>
+                <td>R-<%= row.next_index %></td>
+                <td><%= row.last_arrival %></td>
+              </tr>
+            <% }); %>
+          </tbody>
+        </table>
+      </div>
+    <% } %>
+  </div>
+
+  <div class="cqe-card">
+    <h2 class="title">Detailed Audit Log (Last 50)</h2>
+    <% if (items.length === 0) { %>
+      <p>No re-entry logs found.</p>
+    <% } else { %>
+      <div class="cqe-table-wrap">
+        <table class="widefat striped">
+          <thead><tr><th>User</th><th>Plan</th><th>Slot Index</th><th>Cycle</th><th>Status</th><th>Time</th></tr></thead>
+          <tbody>
+            <% items.forEach(function(item) { %>
+              <tr>
+                <td><%= item.userName %></td>
+                <td><%= item.planTitle %></td>
+                <td>R-<%= item.re_entry_index %></td>
+                <td>C<%= item.cycle_number %></td>
+                <td style="<%= item.status === 'pending' ? 'color:#d63638; font-weight:bold;' : 'color:#00a32a;' %>"><%= item.status.charAt(0).toUpperCase() + item.status.slice(1) %></td>
+                <td><%= item.created_at %></td>
+              </tr>
+            <% }); %>
+          </tbody>
+        </table>
+      </div>
+    <% } %>
+  </div>
+<% } else { %>
+  <% if (updated) { %>
+    <div class="updated"><p>Smart Re-entry settings saved!</p></div>
+  <% } %>
+
+  <div class="cqe-card">
+    <form method="get" action="/admin.php">
+      <input type="hidden" name="page" value="cqe-smart-reentry">
+      <input type="hidden" name="tab" value="settings">
+      <p>
+        <label>WooCommerce Product</label>
+        <select name="product_id" required>
+          <% products.forEach(function(p) { %>
+            <option value="<%= p.ID %>"<%= selectedProductId === p.ID ? ' selected' : '' %>><%= p.post_title %> (#<%= p.ID %>)</option>
+          <% }); %>
+        </select>
+        <button class="button">Load</button>
+      </p>
+    </form>
+
+    <form method="post" action="/admin.php?page=cqe-smart-reentry&tab=settings">
+      <input type="hidden" name="product_id" value="<%= selectedProductId %>">
+      <p><label>Enable Smart Re-entry Mode</label><input name="smart_enabled" type="checkbox"<%= conf.enabled ? ' checked' : '' %>></p>
+      <p><label>Apply when re-entries &ge;</label><input name="smart_apply_threshold" type="number" min="0" value="<%= conf.apply_when_reentry_count %>"></p>
+      <p><label>Max re-entries allowed per batch</label><input name="smart_max_per_batch" type="number" min="0" value="<%= conf.max_reentry_per_batch %>"></p>
+      <p><label>Release Delay (in Ticks)</label><input name="smart_delay_ticks" type="number" min="0" value="<%= conf.delay_ticks %>"> <span class="description">(Minimum new purchases before release)</span></p>
+      <p><button class="button button-primary" name="cqe_smart_save" value="1">Save Smart Settings</button></p>
+    </form>
+  </div>
+
+  <div class="cqe-card">
+    <h2 class="title">Current Smart Settings</h2>
+    <div class="cqe-table-wrap">
+      <table class="widefat striped">
+        <thead><tr><th>Product</th><th>Enabled</th><th>Threshold</th><th>Max per batch</th><th>Delay (Ticks)</th></tr></thead>
+        <tbody>
+          <% currentRows.forEach(function(r) { %>
+            <tr>
+              <td><%= r.title %></td>
+              <td><%= r.enabled ? 'Yes' : 'No' %></td>
+              <td><%= r.apply_when_reentry_count %></td>
+              <td><%= r.max_reentry_per_batch %></td>
+              <td><%= r.delay_ticks %></td>
+            </tr>
+          <% }); %>
+        </tbody>
+      </table>
+    </div>
+  </div>
+<% } %>
+
+<%- include('partials/footer') %>

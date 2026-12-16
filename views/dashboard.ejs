@@ -1,0 +1,94 @@
+<%- include('partials/header', { title: 'Dashboard', heading: 'Circular Queue Engine', currentSlug: 'cqe', tabs: tabs }) %>
+
+<% if (resetSuccess) { %>
+  <div class="updated"><p>System has been fully reset.</p></div>
+<% } %>
+
+<h2 class="nav-tab-wrapper">
+  <a class="nav-tab<%= view === 'server' ? ' nav-tab-active' : '' %>" href="/admin.php?page=cqe&view=server">Server Statistics</a>
+  <a class="nav-tab<%= view === 'system' ? ' nav-tab-active' : '' %>" href="/admin.php?page=cqe&view=system">System Statistics</a>
+</h2>
+
+<% if (view === 'server') { %>
+  <div class="cqe-card">
+    <p><strong>Current server:</strong> <%= server ? serverStats.serverName : 'None' %></p>
+    <% if (server) { %>
+      <p><strong>Entries needed for next cycle:</strong> <%= serverStats.remaining %> <span class="description">(requirement <%= serverStats.required %>)</span></p>
+      <p><strong>Next server to cycle out:</strong> <%= serverStats.nextServerName || 'Unknown' %></p>
+      <% if (serverStats.nextServerRequirement > 0) { %>
+        <p><strong>Next Cycle Requirement:</strong> <%= serverStats.nextServerRequirement %></p>
+      <% } %>
+      <h2 class="title">Upcoming Servers</h2>
+      <div class="cqe-table-wrap">
+        <table class="widefat striped">
+          <thead>
+            <tr>
+              <th>Position</th>
+              <th>User</th>
+              <th>Cycle requirement</th>
+              <th>Needed to be server</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody>
+            <% serverStats.upcoming.forEach(function(row) { %>
+              <tr>
+                <td><%= row.position %></td>
+                <td><%= row.user %></td>
+                <td><%= row.requirement %></td>
+                <td><%= row.needed %></td>
+                <td><%= row.status %></td>
+              </tr>
+            <% }); %>
+          </tbody>
+        </table>
+      </div>
+    <% } %>
+  </div>
+<% } else { %>
+  <div style="display: flex; justify-content: flex-end; margin-bottom: 20px;">
+    <form method="post" action="/admin.php?page=cqe&view=system" onsubmit="return confirm('Are you sure you want to perform a FULL system reset? This will clear all queue entries and statistics.');">
+      <button type="submit" name="cqe_do_system_reset" value="1" class="button button-link-delete" style="color: #d63638; border-color: #d63638;">Reset Entire System Stats &amp; Queue</button>
+    </form>
+  </div>
+
+  <div class="cqe-metrics">
+    <div class="cqe-metric"><div class="cqe-metric__value"><%= systemStats.entriesToday %></div><div class="cqe-metric__label">Total Entries Today</div></div>
+    <div class="cqe-metric"><div class="cqe-metric__value"><%= systemStats.newEntriesToday %></div><div class="cqe-metric__label">New Entries Today</div></div>
+    <div class="cqe-metric"><div class="cqe-metric__value"><%= systemStats.reentriesToday %></div><div class="cqe-metric__label">Re-entries Today</div></div>
+    <div class="cqe-metric"><div class="cqe-metric__value"><%= systemStats.cyclesToday %></div><div class="cqe-metric__label">Total Cycles Today</div></div>
+    <div class="cqe-metric"><div class="cqe-metric__value"><%= systemStats.expansionFactor %></div><div class="cqe-metric__label">Expansion Factor<br><span class="description">Avg Slots per New User Today</span></div></div>
+
+    <div class="cqe-metric"><div class="cqe-metric__value"><%= systemStats.count %></div><div class="cqe-metric__label">Active Queue Slots<br><span class="description">Total rows in main queue</span></div></div>
+    <div class="cqe-metric"><div class="cqe-metric__value"><%= systemStats.uniqueSubscribers %></div><div class="cqe-metric__label">Unique Users in Queue</div></div>
+    <div class="cqe-metric"><div class="cqe-metric__value"><%= systemStats.pendingReentryUsers %></div><div class="cqe-metric__label">Users in Monitor<br><span class="description">Waiting for re-entry release</span></div></div>
+    <div class="cqe-metric"><div class="cqe-metric__value"><%= systemStats.pendingReentrySlots %></div><div class="cqe-metric__label">Pending Re-entry Slots<br><span class="description">Held back by active rules</span></div></div>
+    <div class="cqe-metric"><div class="cqe-metric__value"><%= systemStats.avgSlotsPerUserActive %></div><div class="cqe-metric__label">Avg Slots per User (Active)</div></div>
+
+    <div class="cqe-metric"><div class="cqe-metric__value"><%= systemStats.uniqueUsersCycledToday %></div><div class="cqe-metric__label">Unique Users Cycled Today</div></div>
+    <div class="cqe-metric"><div class="cqe-metric__value"><%= systemStats.totalSubscribersWhoCycled %></div><div class="cqe-metric__label">Users Who Ever Cycled</div></div>
+    <div class="cqe-metric"><div class="cqe-metric__value"><%= systemStats.totalReentriesEver %></div><div class="cqe-metric__label">Total Re-entries Ever</div></div>
+    <div class="cqe-metric"><div class="cqe-metric__value"><%= systemStats.avgReentryPerUser %></div><div class="cqe-metric__label">Avg Re-entry per User</div></div>
+    <div class="cqe-metric"><div class="cqe-metric__value"><%= systemStats.health %>%</div><div class="cqe-metric__label">System Health Score</div></div>
+  </div>
+
+  <div class="cqe-card">
+    <h2 class="title">Top Cycling Users Today</h2>
+    <% if (systemStats.topCyclingUsers.length === 0) { %>
+      <p>No cycles today.</p>
+    <% } else { %>
+      <div class="cqe-table-wrap">
+        <table class="widefat striped">
+          <thead><tr><th>User</th><th>Cycles Today</th></tr></thead>
+          <tbody>
+            <% systemStats.topCyclingUsers.forEach(function(u) { %>
+              <tr><td><%= u.name %></td><td><%= u.count %></td></tr>
+            <% }); %>
+          </tbody>
+        </table>
+      </div>
+    <% } %>
+  </div>
+<% } %>
+
+<%- include('partials/footer') %>

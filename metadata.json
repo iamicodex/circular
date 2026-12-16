@@ -1,0 +1,5 @@
+{
+  "name": "Circular Queue Engine",
+  "description": "Circular queue system integrated with WooCommerce and MyCred via hooks, migrated to Express + EJS.",
+  "requestFramePermissions": []
+}

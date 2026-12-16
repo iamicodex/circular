@@ -1,0 +1,190 @@
+<%- include('partials/header', { title: 'User Priority', heading: 'User Priority Addon', currentSlug: 'cqe_user_priority', tabs: tabs }) %>
+
+<% if (notice) { %>
+  <div class="updated"><p><%= notice %></p></div>
+<% } %>
+
+<h2 class="nav-tab-wrapper sub-tabs">
+  <a class="nav-tab<%= tab === 'dashboard' ? ' nav-tab-active' : '' %>" href="/admin.php?page=cqe_user_priority&tab=dashboard">Priority Monitor</a>
+  <a class="nav-tab<%= tab === 'manual' ? ' nav-tab-active' : '' %>" href="/admin.php?page=cqe_user_priority&tab=manual">Manual Priority</a>
+  <a class="nav-tab<%= tab === 'settings' ? ' nav-tab-active' : '' %>" href="/admin.php?page=cqe_user_priority&tab=settings">Settings</a>
+  <a class="nav-tab<%= tab === 'analytics' ? ' nav-tab-active' : '' %>" href="/admin.php?page=cqe_user_priority&tab=analytics">Analytics</a>
+</h2>
+
+<% if (tab === 'settings') { %>
+  <div class="card">
+    <h3>General Priority Settings</h3>
+    <form method="post" action="/admin.php?page=cqe_user_priority&tab=settings">
+      <table class="form-table">
+        <tr>
+          <th>Enable Priority System</th>
+          <td>
+            <input type="checkbox" name="priority_enabled" value="1"<%= settings.enabled ? ' checked' : '' %>>
+            <span class="description">Globally enable or disable the User Priority system</span>
+          </td>
+        </tr>
+        <tr>
+          <th>Max Priority Slots Per Cycle</th>
+          <td>
+            <input type="number" name="max_priority_slots" value="<%= settings.max_priority_slots_per_cycle %>" min="1" max="100">
+            <span class="description">Maximum number of priority users allowed at the front of each cycle</span>
+          </td>
+        </tr>
+        <tr>
+          <th colspan="2" style="padding: 20px 0 10px 0; border-bottom: 1px solid #eee;">
+            <h4 style="margin: 0;">Automated: New User Priority</h4>
+          </th>
+        </tr>
+        <tr>
+          <th>Enable New User Rule</th>
+          <td>
+            <input type="checkbox" name="new_user_priority_enabled" value="1"<%= settings.new_user_priority_enabled ? ' checked' : '' %>>
+            <span class="description">Automatically give priority to new users (0 cycles)</span>
+          </td>
+        </tr>
+        <tr>
+          <th>New User Priority Cycles</th>
+          <td>
+            <input type="number" name="new_user_priority_cycles" value="<%= settings.new_user_priority_cycles %>" min="1">
+            <span class="description">How many priority cycles to give to new users</span>
+          </td>
+        </tr>
+        <tr>
+          <th colspan="2" style="padding: 20px 0 10px 0; border-bottom: 1px solid #eee;">
+            <h4 style="margin: 0;">Analytics Settings</h4>
+          </th>
+        </tr>
+        <tr>
+          <th>Enable Analytics Tracking</th>
+          <td>
+            <input type="checkbox" name="analytics_enabled" value="1"<%= settings.analytics_enabled ? ' checked' : '' %>>
+            <span class="description">Log priority movements for the Analytics tab</span>
+          </td>
+        </tr>
+      </table>
+      <p class="submit"><input type="submit" name="cqe_priority_settings_save" class="button button-primary" value="Save Settings"></p>
+    </form>
+  </div>
+<% } else if (tab === 'manual') { %>
+  <div class="card">
+    <h3>Assign Manual Priority</h3>
+    <form method="post" action="/admin.php?page=cqe_user_priority&tab=manual" id="priority-manual-form">
+      <table class="form-table">
+        <tr>
+          <th>Apply To</th>
+          <td>
+            <select name="target_type" id="target_type" onchange="toggleTargetFields()">
+              <option value="single">Single User ID</option>
+              <option value="range">User ID Range</option>
+              <option value="all">All Users</option>
+            </select>
+          </td>
+        </tr>
+        <tr id="row-single">
+          <th>User ID</th>
+          <td><input type="number" name="user_id" value="1"></td>
+        </tr>
+        <tr id="row-range" style="display:none;">
+          <th>ID Range</th>
+          <td>
+            From: <input type="number" name="user_id_start" style="width:100px;">
+            To: <input type="number" name="user_id_end" style="width:100px;">
+          </td>
+        </tr>
+        <tr id="row-all-filters" style="display:none;">
+          <th>Filter: Cycle Count</th>
+          <td>
+            <input type="checkbox" name="filter_max_cycles_enabled" value="1">
+            Only users with less than <input type="number" name="filter_max_cycles" value="5" style="width:60px;"> cycles
+          </td>
+        </tr>
+        <tr>
+          <th>Priority Cycles</th>
+          <td><input type="number" name="priority_cycles" value="6" min="1" required></td>
+        </tr>
+      </table>
+      <p class="submit"><input type="submit" name="cqe_manual_priority_submit" class="button button-primary" value="Assign Priority"></p>
+    </form>
+    <script>
+    function toggleTargetFields() {
+      var type = document.getElementById('target_type').value;
+      document.getElementById('row-single').style.display = (type === 'single') ? '' : 'none';
+      document.getElementById('row-range').style.display = (type === 'range') ? '' : 'none';
+      document.getElementById('row-all-filters').style.display = (type === 'all') ? '' : 'none';
+    }
+    </script>
+  </div>
+<% } else if (tab === 'analytics') { %>
+  <div class="card">
+    <h3>Priority Analytics</h3>
+    <p>Tracking performance and effectiveness of priority campaigns.</p>
+  </div>
+<% } else { %>
+  <div class="cqe-card">
+    <h2 class="title">User Priority Monitor</h2>
+
+    <div class="cqe-status-bar" style="margin-bottom: 20px; padding: 15px; background: #f0f0f1; border-left: 4px solid <%= settings.enabled ? '#00a32a' : '#d63638' %>;">
+      <strong>System Status:</strong>
+      <% if (settings.enabled) { %>
+        <span style="color:#00a32a;">ENABLED</span>
+      <% } else { %>
+        <span style="color:#d63638;">DISABLED</span>
+      <% } %>
+      | <strong>New User Rule:</strong>
+      <% if (settings.new_user_priority_enabled) { %>
+        <span style="color:#00a32a;">ON</span>
+      <% } else { %>
+        <span style="color:#d63638;">OFF</span>
+      <% } %>
+
+      <form method="post" action="/admin.php?page=cqe_user_priority&tab=dashboard" style="display:inline-block; margin-left: 20px;">
+        <button type="submit" name="cqe_run_priority_rules" value="1" class="button button-secondary">Run Priority Rules Now</button>
+      </form>
+
+      <% if (!settings.enabled) { %>
+        <p style="margin: 10px 0 0 0;"><a href="/admin.php?page=cqe_user_priority&tab=settings" class="button button-small">Go to Settings to Enable</a></p>
+      <% } %>
+    </div>
+
+    <div class="cqe-metrics" style="margin-bottom: 30px;">
+      <div class="cqe-metric"><div class="cqe-metric__value"><%= activePriorityUsers %></div><div class="cqe-metric__label">Total Priority Users</div></div>
+      <div class="cqe-metric"><div class="cqe-metric__value"><%= totalCycles %></div><div class="cqe-metric__label">Active Priority Cycles</div></div>
+    </div>
+
+    <h3 class="title">Active Priority Monitor Queue</h3>
+    <% if (priorityUsers.length === 0) { %>
+      <div style="padding: 20px; background: #fff8e5; border-left: 4px solid #ffb900;">
+        <p><strong>No users currently in the priority rotation.</strong></p>
+        <p>To see users here, you must either:</p>
+        <ul>
+          <li>Enable "New User Rule" in Settings (automatically gives priority to users with 0 cycles)</li>
+          <li>Manually assign priority to users via the "Manual Priority" tab</li>
+        </ul>
+      </div>
+    <% } else { %>
+      <div class="cqe-table-wrap">
+        <table class="widefat striped">
+          <thead><tr><th>User</th><th>Cycles Left</th><th>Priority Granted</th><th>Source</th><th>Actions</th></tr></thead>
+          <tbody>
+            <% priorityUsers.forEach(function(u) { %>
+              <tr>
+                <td><strong><%= u.display_name %></strong><br><small>ID: #<%= u.user_id %></small></td>
+                <td><span class="cqe-status-badge status-active"><%= u.cycles_remaining %> Cycles</span></td>
+                <td><%= u.created_time || '--' %></td>
+                <td><code style="text-transform: uppercase; font-size: 10px;"><%= u.source || 'manual' %></code></td>
+                <td>
+                  <form method="post" action="/admin.php?page=cqe_user_priority&tab=dashboard" style="display:inline;" onsubmit="return confirm('Are you sure?');">
+                    <input type="hidden" name="user_id" value="<%= u.user_id %>">
+                    <button type="submit" name="cqe_remove_priority_user" value="1" class="button button-link-delete">Remove</button>
+                  </form>
+                </td>
+              </tr>
+            <% }); %>
+          </tbody>
+        </table>
+      </div>
+    <% } %>
+  </div>
+<% } %>
+
+<%- include('partials/footer') %>

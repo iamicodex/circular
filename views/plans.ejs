@@ -1,0 +1,118 @@
+<%- include('partials/header', { title: 'Plans', heading: 'Plans', currentSlug: 'cqe-plans', tabs: tabs }) %>
+
+<% if (updated) { %>
+  <div class="updated"><p>Plan saved.</p></div>
+<% } %>
+<% if (deleted) { %>
+  <div class="updated"><p>Plan deleted.</p></div>
+<% } %>
+
+<div class="cqe-card">
+  <h2>Existing Plans</h2>
+  <div class="cqe-table-wrap">
+    <table class="widefat striped">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Product</th>
+          <th>Activation</th>
+          <th>Payout</th>
+          <th>Payout type</th>
+          <th>Positions</th>
+          <th>Cycle</th>
+          <th>Entry</th>
+          <th>Payout amount</th>
+          <th>Re-entry</th>
+          <th>Re-entry positions</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        <% planRows.forEach(function(row) { %>
+          <tr>
+            <td><%= row.name %></td>
+            <td><%= row.prodTitle %></td>
+            <td><%= row.act || '—' %></td>
+            <td><%= row.pay || '—' %></td>
+            <td><%= row.payoutType || '—' %></td>
+            <td><%= row.positions_per_purchase %></td>
+            <td><%= row.cycle_size %></td>
+            <td><%= row.entry_amount %></td>
+            <td><%= row.payout_amount %></td>
+            <td><%= row.reentry_amount %></td>
+            <td><%= row.reentry_positions %></td>
+            <td>
+              <form method="post" action="/admin.php?page=cqe-plans" style="display:inline;">
+                <input type="hidden" name="plan_key" value="<%= row.key %>">
+                <button class="button" name="cqe_edit_plan" value="1">Edit</button>
+              </form>
+              <form method="post" action="/admin.php?page=cqe-plans" style="display:inline;margin-left:6px;">
+                <input type="hidden" name="plan_key" value="<%= row.key %>">
+                <button class="button" name="cqe_plan_delete" value="1" onclick="return confirm('Delete this plan?')">Delete</button>
+              </form>
+            </td>
+          </tr>
+        <% }); %>
+      </tbody>
+    </table>
+  </div>
+
+  <h2 style="margin-top:20px;"><%= editingPlan ? 'Edit Plan' : 'Add New Plan' %></h2>
+  <form method="post" action="/admin.php?page=cqe-plans">
+    <% if (editingPlan) { %>
+      <input type="hidden" name="plan_key" value="<%= editingKey %>">
+    <% } %>
+    <p><label>Plan name</label><input name="name" type="text" value="<%= formVals.name %>" required></p>
+    <p>
+      <label>WooCommerce Product</label>
+      <select name="product_id" required>
+        <% products.forEach(function(p) { %>
+          <option value="<%= p.ID %>"<%= formVals.product_id === p.ID ? ' selected' : '' %>><%= p.post_title %> (#<%= p.ID %>)</option>
+        <% }); %>
+      </select>
+    </p>
+    <p>
+      <label>Activation addon</label>
+      <select name="activation_addon">
+        <option value="">None</option>
+        <% Object.keys(activationAddons).forEach(function(id) { %>
+          <option value="<%= id %>"<%= formVals.activation_addon === id ? ' selected' : '' %>><%= id %></option>
+        <% }); %>
+      </select>
+    </p>
+    <p>
+      <label>Payout addon</label>
+      <select name="payout_addon">
+        <option value="">None</option>
+        <% Object.keys(payoutAddons).forEach(function(id) { %>
+          <option value="<%= id %>"<%= formVals.payout_addon === id ? ' selected' : '' %>><%= id %></option>
+        <% }); %>
+      </select>
+    </p>
+    <p>
+      <label>Ghost Mode: Enable Renewal Ghost</label>
+      <input name="ghost_renewal_enabled" type="checkbox" value="1"<%= formVals.ghost_renewal_enabled ? ' checked' : '' %>>
+      <span class="description">If checked, purchases of this product will create a Ghost Account instead of a regular user entry.</span>
+    </p>
+    <p><label>Positions per purchase</label><input name="positions" type="number" min="1" value="<%= formVals.positions %>"></p>
+    <p><label>Cycle requirement</label><input name="cycle_size" type="number" min="1" value="<%= formVals.cycle_size %>"></p>
+    <p><label>Entry amount</label><input name="entry_amount" type="number" step="0.01" min="0" value="<%= formVals.entry_amount %>"></p>
+    <p><label>Payout amount</label><input name="payout_amount" type="number" step="0.01" min="0" value="<%= formVals.payout_amount %>"></p>
+    <p><label>Re-entry amount</label><input name="reentry_amount" type="number" step="0.01" min="0" value="<%= formVals.reentry_amount %>"></p>
+    <% if (formVals.payout_addon === 'mycred_payout') { %>
+      <p>
+        <label><%= mycredTitle %> Payout Type</label>
+        <select name="payout_mycred_point_type">
+          <option value="">Default</option>
+          <% Object.entries(pointTypes).forEach(function([k, label]) { %>
+            <option value="<%= k %>"<%= formVals.payout_mycred_point_type === k ? ' selected' : '' %>><%= label %></option>
+          <% }); %>
+        </select>
+      </p>
+    <% } %>
+    <p><label>Re-entry positions</label><input name="reentry_positions" type="number" min="0" value="<%= formVals.reentry_positions %>"></p>
+    <p><button class="button button-primary" name="cqe_plan_save" value="1"><%= editingPlan ? 'Update Plan' : 'Add Plan' %></button></p>
+  </form>
+</div>
+
+<%- include('partials/footer') %>

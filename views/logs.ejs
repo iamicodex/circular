@@ -1,0 +1,76 @@
+<%- include('partials/header', { title: 'Logs', heading: 'System Logs', currentSlug: 'cqe-logs', tabs: tabs }) %>
+
+<% if (cleared) { %>
+  <div class="updated"><p>Logs cleared successfully!</p></div>
+<% } %>
+
+<div class="cqe-card">
+  <div class="cqe-filter-bar" style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 20px;">
+    <form method="get" action="/admin.php" style="display:flex; gap: 10px; align-items:center;">
+      <input type="hidden" name="page" value="cqe-logs">
+      <select name="event_type">
+        <option value="">All Event Types</option>
+        <% eventTypes.forEach(function(type) { %>
+          <option value="<%= type %>"<%= eventFilter === type ? ' selected' : '' %>><%= type.toUpperCase() %></option>
+        <% }); %>
+      </select>
+      <input type="number" name="user_id" value="<%= userFilter > 0 ? userFilter : '' %>" placeholder="User ID" style="width:80px;">
+      <input type="text" name="s" value="<%= searchFilter %>" placeholder="Search logs...">
+      <button class="button">Filter</button>
+      <% if (eventFilter || userFilter || searchFilter) { %>
+        <a href="/admin.php?page=cqe-logs" class="button">Reset</a>
+      <% } %>
+    </form>
+
+    <form method="post" action="/admin.php?page=cqe-logs" onsubmit="return confirm('Are you sure you want to clear all logs?');">
+      <button name="cqe_clear_logs" value="1" class="button button-link-delete" style="color:#d63638;">Clear Logs</button>
+    </form>
+  </div>
+
+  <% if (logs.length > 0) { %>
+    <table class="wp-list-table widefat fixed striped">
+      <thead>
+        <tr>
+          <th width="160">Time</th>
+          <th width="140">Event</th>
+          <th width="120">User</th>
+          <th>Message</th>
+          <th width="100">Details</th>
+        </tr>
+      </thead>
+      <tbody>
+        <% logs.forEach(function(log) { %>
+          <tr style="<%= log.rowStyle %>">
+            <td><%= log.created_at %></td>
+            <td><strong><%= log.event_type.toUpperCase() %></strong></td>
+            <td><%= log.userName %></td>
+            <td><%= log.message %></td>
+            <td>
+              <% if (log.prettyContext) { %>
+                <button class="button button-small" onclick="var el=document.getElementById('ctx_<%= log.id %>'); el.style.display=(el.style.display==='none'?'table-row':'none')">View</button>
+              <% } else { %>
+                -
+              <% } %>
+            </td>
+          </tr>
+          <% if (log.prettyContext) { %>
+            <tr id="ctx_<%= log.id %>" style="display:none; background:#f9f9f9;">
+              <td colspan="5">
+                <pre style="white-space:pre-wrap; font-size:11px; margin:10px; padding:10px; border:1px solid #ddd; background:#fff;"><%= log.prettyContext %></pre>
+              </td>
+            </tr>
+          <% } %>
+        <% }); %>
+      </tbody>
+    </table>
+
+    <div style="margin-top: 20px;">
+      <h4>Raw Diagnostic Output (Latest 200)</h4>
+      <textarea style="width:100%; height:150px; font-family:monospace; font-size:11px;" readonly><%= rawDiagnostic %></textarea>
+    </div>
+  <% } else { %>
+    <p>No matching logs found.</p>
+  <% } %>
+</div>
+
+<%- include('partials/footer') %>

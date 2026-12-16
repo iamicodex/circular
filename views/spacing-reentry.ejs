@@ -1,0 +1,170 @@
+<%- include('partials/header', { title: 'Spacing Re-entry', heading: 'Spacing Re-entry', currentSlug: 'cqe-spacing-reentry', tabs: tabs }) %>
+
+<% if (updated) { %>
+  <div class="updated"><p>Spacing settings saved successfully.</p></div>
+<% } %>
+<% if (processed) { %>
+  <div class="updated"><p>Spacing release processed successfully.</p></div>
+<% } %>
+
+<h2 class="nav-tab-wrapper" style="margin-bottom:20px;">
+  <a class="nav-tab<%= tab === 'settings' ? ' nav-tab-active' : '' %>" href="/admin.php?page=cqe-spacing-reentry&tab=settings">Settings</a>
+  <a class="nav-tab<%= tab === 'queue' ? ' nav-tab-active' : '' %>" href="/admin.php?page=cqe-spacing-reentry&tab=queue">Re-entry Queue Monitor</a>
+</h2>
+
+<% if (tab === 'queue') { %>
+  <div class="cqe-card">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 20px;">
+      <h2 class="title" style="margin:0;">Spacing Queue Monitor</h2>
+      <form method="post" action="/admin.php?page=cqe-spacing-reentry&tab=queue">
+        <input type="hidden" name="cqe_spacing_process_pending" value="1">
+        <button type="submit" class="button button-primary">Process Spacing Batch Now</button>
+      </form>
+    </div>
+
+    <div class="cqe-metrics" style="margin-bottom: 30px;">
+      <div class="cqe-metric"><div class="cqe-metric__value"><%= totalPendingUsers %></div><div class="cqe-metric__label">Users in Monitor</div></div>
+      <div class="cqe-metric"><div class="cqe-metric__value"><%= totalPendingSlots %></div><div class="cqe-metric__label">Total Pending Slots</div></div>
+    </div>
+
+    <h3 class="title">Active Spacing Monitor Queue</h3>
+    <% if (summary.length === 0) { %>
+      <p>The monitor queue is currently empty.</p>
+    <% } else { %>
+      <div class="cqe-table-wrap" style="margin-bottom: 30px;">
+        <table class="widefat striped">
+          <thead><tr><th>User</th><th>Plan</th><th>Slots Remaining</th><th>Next Slot Index</th><th>Last Activity</th></tr></thead>
+          <tbody>
+            <% summary.forEach(function(row) { %>
+              <tr>
+                <td><strong><%= row.userName %></strong></td>
+                <td><%= row.planTitle %></td>
+                <td><%= row.pending_count %></td>
+                <td>R-<%= row.next_index %></td>
+                <td><%= row.last_arrival %></td>
+              </tr>
+            <% }); %>
+          </tbody>
+        </table>
+      </div>
+    <% } %>
+  </div>
+
+  <div class="cqe-card">
+    <h2 class="title">Spacing Audit Log (Last 50)</h2>
+    <% if (items.length === 0) { %>
+      <p>No logs found.</p>
+    <% } else { %>
+      <div class="cqe-table-wrap">
+        <table class="widefat striped">
+          <thead><tr><th>User</th><th>Plan</th><th>Slot Index</th><th>Status</th><th>Time</th></tr></thead>
+          <tbody>
+            <% items.forEach(function(item) { %>
+              <tr>
+                <td><%= item.userName %></td>
+                <td><%= item.planTitle %></td>
+                <td>R-<%= item.re_entry_index %></td>
+                <td style="<%= item.status === 'pending' ? 'color:#d63638; font-weight:bold;' : 'color:#00a32a;' %>"><%= item.status.charAt(0).toUpperCase() + item.status.slice(1) %></td>
+                <td><%= item.created_at %></td>
+              </tr>
+            <% }); %>
+          </tbody>
+        </table>
+      </div>
+    <% } %>
+  </div>
+<% } else { %>
+  <div class="cqe-card">
+    <form method="get" action="/admin.php">
+      <input type="hidden" name="page" value="cqe-spacing-reentry">
+      <p>
+        <label>WooCommerce Product</label>
+        <select name="product_id" required>
+          <% products.forEach(function(p) { %>
+            <option value="<%= p.ID %>"<%= selectedProductId === p.ID ? ' selected' : '' %>><%= p.post_title %> (#<%= p.ID %>)</option>
+          <% }); %>
+        </select>
+        <button class="button">Load</button>
+      </p>
+    </form>
+
+    <form method="post" action="/admin.php?page=cqe-spacing-reentry&tab=settings">
+      <input type="hidden" name="cqe_spacing_save" value="1">
+      <input type="hidden" name="product_id" value="<%= selectedProductId %>">
+      <p><label>Enable Spacing Re-entry Mode</label><input name="smart_enabled" type="checkbox"<%= conf.enabled ? ' checked' : '' %>></p>
+      <p>
+        <label>Spacing Mode</label>
+        <select name="smart_spacing_mode">
+          <option value="dynamic"<%= conf.spacing_mode === 'dynamic' ? ' selected' : '' %>>Dynamic (queue-size based)</option>
+          <option value="fixed"<%= conf.spacing_mode === 'fixed' ? ' selected' : '' %>>Fixed spacing</option>
+        </select>
+      </p>
+      <p>
+        <label>Spacing basis</label>
+        <select name="smart_spacing_basis">
+          <option value="unique_users"<%= conf.spacing_basis === 'unique_users' ? ' selected' : '' %>>Unique users in queue</option>
+          <option value="entries"<%= conf.spacing_basis === 'entries' ? ' selected' : '' %>>Total entries in queue</option>
+        </select>
+      </p>
+      <p><label>Apply when re-entries &ge;</label><input name="smart_apply_threshold" type="number" min="0" value="<%= conf.apply_when_reentry_count %>"></p>
+
+      <div id="cqe-smart-fixed-fields" style="<%= conf.spacing_mode === 'fixed' ? '' : 'display:none;' %>">
+        <p><label>Fixed spacing</label><input name="smart_spacing" type="number" min="1" value="<%= conf.spacing %>"></p>
+        <p><label>Max re-entries per cycle</label><input name="smart_max_per_cycle" type="number" min="0" value="<%= conf.max_reentry_per_cycle %>"></p>
+      </div>
+
+      <p><label>Max cycles per day</label><input name="smart_max_cycles_per_day" type="number" min="0" value="<%= conf.max_cycles_per_day %>"></p>
+      <p><label>Max cycles per week</label><input name="smart_max_cycles_per_week" type="number" min="0" value="<%= conf.max_cycles_per_week %>"></p>
+      <p><label>Max cycles per month</label><input name="smart_max_cycles_per_month" type="number" min="0" value="<%= conf.max_cycles_per_month %>"></p>
+      <p><button type="submit" class="button button-primary">Save Spacing Settings</button></p>
+    </form>
+  </div>
+
+  <script>
+  (function(){
+    var s=document.querySelector('select[name="smart_spacing_mode"]');
+    var f=document.getElementById("cqe-smart-fixed-fields");
+    if(!s||!f)return;
+    var t=function(){
+      var isFixed=(s.value==="fixed");
+      f.style.display=isFixed?"block":"none";
+      var inputs=f.querySelectorAll("input");
+      for(var i=0;i<inputs.length;i++){inputs[i].disabled=!isFixed;}
+    };
+    s.addEventListener("change",t);
+    t();
+  })();
+  </script>
+
+  <div class="cqe-card">
+    <h2 class="title">Current Spacing Settings</h2>
+    <div class="cqe-table-wrap">
+      <table class="widefat striped">
+        <thead><tr><th>Product</th><th>Enabled</th><th>Mode</th><th>Basis</th><th>Threshold</th><th>Fixed spacing</th><th>Max per cycle</th><th>Day</th><th>Week</th><th>Month</th></tr></thead>
+        <tbody>
+          <% currentRows.forEach(function(r) { %>
+            <tr>
+              <td><%= r.title %></td>
+              <td><%= r.enabled ? 'Yes' : 'No' %></td>
+              <td><%= r.dynamic_enabled ? 'Dynamic' : 'Fixed' %></td>
+              <td><%= r.spacing_basis %></td>
+              <td><%= r.apply_when_reentry_count %></td>
+              <% if (r.dynamic_enabled) { %>
+                <td style="color:#ccc;">—</td>
+                <td style="color:#ccc;">—</td>
+              <% } else { %>
+                <td><%= r.spacing %></td>
+                <td><%= r.max_reentry_per_cycle %></td>
+              <% } %>
+              <td><%= r.max_cycles_per_day %></td>
+              <td><%= r.max_cycles_per_week %></td>
+              <td><%= r.max_cycles_per_month %></td>
+            </tr>
+          <% }); %>
+        </tbody>
+      </table>
+    </div>
+  </div>
+<% } %>
+
+<%- include('partials/footer') %>

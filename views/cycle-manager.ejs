@@ -1,0 +1,108 @@
+<%- include('partials/header', { title: 'Cycle Manager', heading: 'Cycle Management System', currentSlug: 'cqe_cycle_manager', tabs: tabs }) %>
+
+<% if (notice) { %>
+  <div class="updated"><p><%= notice %></p></div>
+<% } %>
+
+<h2 class="nav-tab-wrapper" style="margin-bottom:20px;">
+  <a class="nav-tab<%= tab === 'settings' ? ' nav-tab-active' : '' %>" href="/admin.php?page=cqe_cycle_manager&tab=settings">Settings</a>
+  <a class="nav-tab<%= tab === 'monitor' ? ' nav-tab-active' : '' %>" href="/admin.php?page=cqe_cycle_manager&tab=monitor">Cycle Eligibility Monitor</a>
+</h2>
+
+<% if (tab === 'monitor') { %>
+  <div class="cqe-card">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 20px;">
+      <h2 class="title" style="margin:0;">Cycle Eligibility Monitor Summary</h2>
+      <div style="display: flex; gap: 10px;">
+        <form method="post" action="/admin.php?page=cqe_cycle_manager&tab=monitor" onsubmit="return confirm('Reset all cycle counts for EVERYONE? This will make all users eligible to cycle again up to their daily limit.');">
+          <button type="submit" name="cqe_reset_all_cycles" value="1" class="button button-secondary">Reset All Cycle History</button>
+        </form>
+        <form method="post" action="/admin.php?page=cqe_cycle_manager&tab=monitor">
+          <button type="submit" name="cqe_normalize_queue" value="1" class="button button-secondary">Normalize Queue Positions</button>
+        </form>
+      </div>
+    </div>
+
+    <div class="cqe-metrics" style="margin-bottom: 30px;">
+      <div class="cqe-metric"><div class="cqe-metric__value"><%= monitor.totalUnique %></div><div class="cqe-metric__label">Unique Users in Queue</div></div>
+      <div class="cqe-metric"><div class="cqe-metric__value"><%= monitor.eligibleUniqueCount %></div><div class="cqe-metric__label">Eligible Users (Ready)</div></div>
+      <div class="cqe-metric"><div class="cqe-metric__value"><%= monitor.blockedUnique %></div><div class="cqe-metric__label">Blocked Users (At Limit)</div></div>
+      <div class="cqe-metric"><div class="cqe-metric__value"><%= monitor.totalSlots %></div><div class="cqe-metric__label">Total Queue Slots</div></div>
+    </div>
+
+    <h3 class="title">Active Queue Order</h3>
+    <p>This monitor shows users currently in the main queue, sorted by their exact <strong>Queue Position</strong> (First-Come-First-Serve).</p>
+
+    <% if (monitor.rows.length === 0) { %>
+      <p>The queue is empty.</p>
+    <% } else { %>
+      <div class="cqe-table-wrap">
+        <table class="widefat striped">
+          <thead><tr><th>Pos</th><th>User</th><th>Status</th><th>Cycles (D/W/M)</th><th>Limits (D/W/M)</th><th>Action</th></tr></thead>
+          <tbody>
+            <% monitor.rows.forEach(function(r) { %>
+              <tr>
+                <td><%= r.queue_position %></td>
+                <td><strong><%= r.name %></strong></td>
+                <td>
+                  <% if (r.eligible) { %>
+                    <span style="color: #00a32a; font-weight: bold;">Eligible</span>
+                  <% } else { %>
+                    <span style="color: #d63638; font-weight: bold;">Blocked (Limit Hit)</span>
+                  <% } %>
+                </td>
+                <td><%= r.cDay %> / <%= r.cWeek %> / <%= r.cMonth %></td>
+                <td><%= r.lDay || '∞' %> / <%= r.lWeek || '∞' %> / <%= r.lMonth || '∞' %></td>
+                <td>
+                  <form method="post" action="/admin.php?page=cqe_cycle_manager&tab=monitor" style="display:inline;">
+                    <input type="hidden" name="user_id" value="<%= r.user_id %>">
+                    <button type="submit" name="cqe_reset_user_cycles" value="1" class="button button-small" onclick="return confirm('Reset all cycle counts for this user today?')">Reset Today</button>
+                  </form>
+                </td>
+              </tr>
+            <% }); %>
+          </tbody>
+        </table>
+      </div>
+    <% } %>
+  </div>
+<% } else { %>
+  <div class="card">
+    <form method="post" action="/admin.php?page=cqe_cycle_manager&tab=settings">
+      <table class="form-table">
+        <tr><th colspan="2"><h3>Global Cycle Limits</h3></th></tr>
+        <tr>
+          <th>Enable Cycle Limits</th>
+          <td>
+            <input type="checkbox" name="enabled" value="1"<%= settings.enabled ? ' checked' : '' %>>
+            <span class="description">Globally enforce daily, weekly, and monthly cycle limits for all users.</span>
+          </td>
+        </tr>
+        <tr>
+          <th>Max Cycles Per User (per day)</th>
+          <td><input type="number" min="0" name="limit_day" value="<%= settings.limit_day %>"></td>
+        </tr>
+        <tr>
+          <th>Max Cycles Per User (per week)</th>
+          <td><input type="number" min="0" name="limit_week" value="<%= settings.limit_week %>"></td>
+        </tr>
+        <tr>
+          <th>Max Cycles Per User (per month)</th>
+          <td><input type="number" min="0" name="limit_month" value="<%= settings.limit_month %>"></td>
+        </tr>
+      </table>
+      <p class="submit"><input type="submit" name="cqe_cycle_manager_save" class="button button-primary" value="Save Cycle Rules"></p>
+    </form>
+  </div>
+
+  <div class="card" style="margin-top: 20px; background: #f0f0f1; border-left: 4px solid #72aee6;">
+    <h3>Information</h3>
+    <p>The <strong>Cycle Manager</strong> acts as the central gatekeeper for user eligibility. It works independently of other addons:</p>
+    <ul>
+      <li><strong>Smart Re-entry:</strong> Still handles re-entry spacing and monitors, but delegates limit checking to this module.</li>
+      <li><strong>User Priority:</strong> Still moves users to the front, but they will be skipped if they hit the limits defined here.</li>
+    </ul>
+  </div>
+<% } %>
+
+<%- include('partials/footer') %>

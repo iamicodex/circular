@@ -1,0 +1,37 @@
+<%- include('partials/header', { title: 'Addons', heading: 'Addons', currentSlug: 'cqe-addons', tabs: tabs }) %>
+
+<% if (updated) { %>
+  <div class="updated"><p>Addons updated.</p></div>
+<% } %>
+
+<div class="cqe-card">
+  <h2 class="nav-tab-wrapper">
+    <% types.forEach(function(t) { %>
+      <a class="nav-tab<%= t === currentType ? ' nav-tab-active' : '' %>" href="/admin.php?page=cqe-addons&type=<%= encodeURIComponent(t) %>"><%= t %></a>
+    <% }); %>
+  </h2>
+
+  <form method="post" action="/admin.php?page=cqe-addons&type=<%= encodeURIComponent(currentType) %>">
+    <input type="hidden" name="cqe_addons_save" value="1">
+    <div class="cqe-table-wrap">
+      <table class="widefat striped">
+        <thead>
+          <tr><th>Active</th><th>Addon</th><th>Deps</th><th>Status</th></tr>
+        </thead>
+        <tbody>
+          <% addonRows.forEach(function(a) { %>
+            <tr>
+              <td><input type="checkbox" name="addon_state[<%= a.id %>]" value="1"<%= a.isActive ? ' checked' : '' %>></td>
+              <td><%= a.title %></td>
+              <td><%= a.depsLabel %></td>
+              <td><%= a.status %></td>
+            </tr>
+          <% }); %>
+        </tbody>
+      </table>
+    </div>
+    <p><button class="button button-primary" value="1">Save</button></p>
+  </form>
+</div>
+
+<%- include('partials/footer') %>

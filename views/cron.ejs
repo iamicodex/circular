@@ -1,0 +1,7 @@
+<%- include('partials/header', { title: 'Cron', heading: 'Auto Re-entry & Cron', currentSlug: 'cqe-cron', tabs: tabs }) %>
+
+<div class="cqe-card">
+  <p>Cron status: <%= cronScheduled ? 'Scheduled' : 'Not scheduled' %></p>
+</div>
+
+<%- include('partials/footer') %>

@@ -1,0 +1,72 @@
+<%- include('partials/header', { title: 'Queue', heading: 'Queue Management', currentSlug: 'cqe-queue', tabs: tabs }) %>
+
+<div class="cqe-card">
+  <% if (notice) { %>
+    <div class="updated"><p><%= notice %></p></div>
+  <% } %>
+
+  <form method="post" action="/admin.php?page=cqe-queue">
+    <input type="hidden" name="cqe_force_cycle" value="1">
+    <button class="button button-primary">Force Cycle</button>
+  </form>
+  <form method="post" action="/admin.php?page=cqe-queue" style="margin-top:10px;">
+    <input type="hidden" name="cqe_reset_queue" value="1">
+    <button class="button">Reset Queue (Testing)</button>
+  </form>
+
+  <h2 class="title" style="margin-top:20px;">Add Test Users</h2>
+  <form method="post" action="/admin.php?page=cqe-queue">
+    <p>
+      <label>Plan</label>
+      <select name="test_plan_id">
+        <% Object.entries(plans).forEach(function([key, pl]) { %>
+          <option value="<%= key %>"><%= pl.name || 'Plan' %><%= pl.product_id ? ' (Product #' + pl.product_id + ')' : '' %></option>
+        <% }); %>
+      </select>
+    </p>
+    <p>
+      <label>User</label>
+      <select name="test_user_id">
+        <% users.forEach(function(u) { %>
+          <option value="<%= u.ID %>"><%= u.display_name %> (#<%= u.ID %>)</option>
+        <% }); %>
+      </select>
+    </p>
+    <p>
+      <label>Number of users to add</label>
+      <input name="test_user_count" type="number" min="1" value="1">
+    </p>
+    <p>
+      <button class="button" name="cqe_add_test_users" value="1">Add Test Users</button>
+    </p>
+  </form>
+
+  <div class="cqe-table-wrap" style="margin-top:20px;">
+    <table class="widefat striped">
+      <thead>
+        <tr>
+          <th>User</th>
+          <th>Plan</th>
+          <th>Position (SN)</th>
+          <th>Entry Time</th>
+        </tr>
+      </thead>
+      <tbody>
+        <% if (rows.length === 0) { %>
+          <tr><td colspan="4">Queue is empty.</td></tr>
+        <% } else { %>
+          <% rows.forEach(function(row) { %>
+            <tr>
+              <td><%= row.userName %></td>
+              <td><%= row.planTitle %></td>
+              <td><%= row.sn %></td>
+              <td><%= row.entry_time %></td>
+            </tr>
+          <% }); %>
+        <% } %>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<%- include('partials/footer') %>

@@ -1,0 +1,60 @@
+<%- include('partials/header', { title: 'Settings', heading: 'Settings', currentSlug: 'cqe-settings', tabs: tabs }) %>
+
+<% if (updated) { %>
+  <div class="updated"><p>Settings saved.</p></div>
+<% } %>
+<% if (reset) { %>
+  <div class="updated"><p><strong>System Data Reset Successfully.</strong> All entries, stats, and logs have been cleared.</p></div>
+<% } %>
+
+<h2 class="nav-tab-wrapper">
+  <a class="nav-tab<%= tab === 'general' ? ' nav-tab-active' : '' %>" href="/admin.php?page=cqe-settings&tab=general">General</a>
+  <a class="nav-tab<%= tab === 'addons' ? ' nav-tab-active' : '' %>" href="/admin.php?page=cqe-settings&tab=addons">Addons</a>
+</h2>
+
+<% if (tab === 'addons') { %>
+  <div class="cqe-card">
+    <h2 class="title">Addon Management</h2>
+    <form method="post" action="/admin.php?page=cqe-settings&tab=addons">
+      <table class="widefat striped">
+        <thead><tr><th>Addon</th><th>Type</th><th>Status</th><th>Action</th></tr></thead>
+        <tbody>
+          <% addonRows.forEach(function(a) { %>
+            <tr>
+              <td><strong><%= a.id %></strong></td>
+              <td><%= a.type %></td>
+              <td>
+                <% if (a.isActive) { %>
+                  <span style="color:green;font-weight:bold;">Active</span>
+                <% } else { %>
+                  Inactive
+                <% } %>
+              </td>
+              <td><input type="checkbox" name="addon_states[<%= a.id %>]" value="1"<%= a.isActive ? ' checked' : '' %>></td>
+            </tr>
+          <% }); %>
+        </tbody>
+      </table>
+      <p><button class="button button-primary" name="cqe_addons_save" value="1">Save Addon States</button></p>
+    </form>
+  </div>
+<% } else { %>
+  <div class="cqe-card">
+    <h2 class="title">General Settings</h2>
+    <form method="post" action="/admin.php?page=cqe-settings&tab=general">
+      <p><label>Default cycle size</label><input name="default_cycle_size" type="number" min="1" value="<%= settings.default_cycle_size %>"></p>
+      <p><label>Allow multiple plans</label><input name="allow_multiple_plans" type="checkbox" value="1"<%= settings.allow_multiple_plans ? ' checked' : '' %>></p>
+      <p><button class="button button-primary" name="cqe_settings_save" value="1">Save Settings</button></p>
+    </form>
+  </div>
+
+  <div class="cqe-card" style="border-top: 4px solid #d63638;">
+    <h2 class="title" style="color: #d63638;">Danger Zone</h2>
+    <p>Resetting the system will delete all queue entries, re-entry logs, and reset all dashboard statistics. This action cannot be undone.</p>
+    <form method="post" action="/admin.php?page=cqe-settings&tab=general" onsubmit="return confirm('ARE YOU SURE? This will delete ALL queue data, stats, and logs. This cannot be undone.');">
+      <p><button class="button" name="cqe_system_reset" value="1" style="color: #d63638; border-color: #d63638;">Reset Whole System Data</button></p>
+    </form>
+  </div>
+<% } %>
+
+<%- include('partials/footer') %>
